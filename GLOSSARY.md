@@ -87,7 +87,7 @@ The **Generator** Wireworks ships: its output follows **Daylight**, and it makes
 _Avoid_: solar generator
 
 **Boiler**:
-The machine that burns fuel to turn water into **Steam**, at Factorio's 60 mB/s. A 3x2 **Groundworks** footprint: water goes in at the two ends of its front row, steam leaves its back middle, and fuel goes in through any block. Its two tanks hold 2,000 mB each. A water bucket slot empties into the water tank and an empty bucket slot fills from the steam tank; the buckets, and what a burnt fuel leaves, a lava bucket's bucket, go to its output slot, which pipes and hoppers empty. It burns no fuel while its steam, or what the fuel would leave, has nowhere to go.
+The machine that burns fuel to turn water into **Steam**, at Factorio's 60 mB/s. A 3x2 **Groundworks** footprint: water goes in at either end of its front row and passes on out of the other, so Boilers side by side share it, steam leaves its back middle, and fuel goes in through any block. Its two tanks hold 2,000 mB each. A water bucket slot empties into the water tank and an empty bucket slot fills from the steam tank; the buckets, and what a burnt fuel leaves, a lava bucket's bucket, go to its output slot, which pipes and hoppers empty. It burns no fuel while its steam, or what the fuel would leave, has nowhere to go.
 _Avoid_: furnace, kettle
 
 **Steam Engine**:
@@ -99,7 +99,7 @@ The fluid the **Boiler** makes and the **Steam Engine** burns, Factorio's 165 de
 _Avoid_: vapour
 
 **Port**:
-A face of a steam machine's footprint where water or steam crosses to the block beside it. A fixed Port draws or pushes one fluid: the **Boiler**'s and the **Reactor**'s water Ports draw water, their steam Port pushes steam. A **Steam Engine**'s or **Steam Turbine**'s row has a Port at each end, and the two trade roles by where the steam came in. A machine never draws from another machine's Port.
+A face of a steam machine's footprint where water or steam crosses to the block beside it. A fixed Port reaches one tank: the **Reactor**'s water Ports draw water, and the Reactor's and the **Boiler**'s steam Port pushes steam. The Boiler's two water Ports are a row, as a generator's are: water drawn in at one is pushed on out of the other. A **Steam Engine**'s or **Steam Turbine**'s row has a Port at each end, and the two trade roles by where the steam came in. A machine never draws from another machine's Port.
 _Avoid_: inlet, outlet, side (any face of a block)
 
 **Daylight**:

@@ -36,8 +36,9 @@ import org.jspecify.annotations.Nullable;
  *
  * <p>It keeps a water tank of the front row's three ports and a steam tank of the back middle port.
  * Each port block's fluid face reaches its tank (see {@link WireworksRegistries}), and the Boiler
- * hands the steam on to whatever stands against its steam port, a pipe or a Steam Engine. Water is
- * consumed, never created.
+ * hands the steam on to whatever stands against its steam port, a pipe or a Steam Engine. Water that
+ * comes in at one end of the front row goes on out of the other, so Boilers side by side share it, each
+ * boiling before it passes the rest on. Water is consumed, never created.
  *
  * <p>Fuel is banked whole as joules by {@link FuelBuffer} and spent a tick at a time, as
  * {@link BoilerFuel} values an item from its vanilla burn time.
@@ -64,7 +65,7 @@ public class BoilerBlockEntity extends BlockEntity implements Container, MenuPro
     private final SingleFluidTank steam =
             new SingleFluidTank(SteamFluids.STEAM_SOURCE.get(), BoilerSpec.STEAM_CAPACITY, this::setChanged);
     private final SteamPorts.Fixed ports =
-            SteamPorts.fixed(this, WireworksRegistries.BOILER_FOOTPRINT, PortLayout.BOILER, water, steam);
+            SteamPorts.fixedWithWaterRow(this, WireworksRegistries.BOILER_FOOTPRINT, PortLayout.BOILER, water, steam);
     private final ResourceHandler<ItemResource> itemFace = new BoilerItemHandler(this);
 
     /** What the last tick did, for the screen and Jade; worked out again every tick, so never saved. */
@@ -354,6 +355,7 @@ public class BoilerBlockEntity extends BlockEntity implements Container, MenuPro
         fuel.load(input.getLongOr("FuelJoules", 0L), input.getLongOr("FuelLitJoules", 0L));
         water.fill(input.getIntOr(WATER, 0));
         steam.fill(input.getIntOr(STEAM, 0));
+        ports.load(input);
     }
 
     @Override
@@ -364,5 +366,6 @@ public class BoilerBlockEntity extends BlockEntity implements Container, MenuPro
         output.putLong("FuelLitJoules", fuel.lastLitJoules());
         output.putInt(WATER, water.amount());
         output.putInt(STEAM, steam.amount());
+        ports.save(output);
     }
 }

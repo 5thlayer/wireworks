@@ -90,3 +90,15 @@ the orange output ring the Boiler's steam port shows. Since the Boiler's steam p
 back, the Engine it feeds now stands turned across it. A way on saved off the new axis is dropped on load, and the
 generator waits for steam to come in at an end again. A block of the footprint whose neighbour at the
 exiting end is the generator's own passes nothing to it.
+
+## Amended, on Boilers side by side
+
+A Boiler's water Ports are a row, as a generator's steam Ports are: water that comes in at one end of
+its front row goes on out of the other, so Boilers placed side by side share one pipe's water, as
+Factorio's boilers pass water through. Each tick the Boiler pulls from the end the water does not go
+out of, boils, and then offers what its water tank holds to whatever stands against the other end, so
+a starved row feeds its first Boiler fully. The end the water came in at is saved with the block. Water
+put in with no side named, as a Boiler's own bucket slot fills it, sets no way: a Boiler no water came
+into at an end passes nothing on, and one that has a way passes on the tank, bucket water and all, as an
+Engine does. The Boiler pushes into whatever stands at its exiting end, so a Reactor's water Port there
+is fed; the Reactor's own four water Ports pass nothing on.

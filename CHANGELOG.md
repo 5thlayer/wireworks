@@ -7,6 +7,7 @@ Each version has two sections: Players, what a player or pack developer sees, an
 ### Players
 
 - The Steam Engine and the Steam Turbine take and pass on steam at their narrow ends, as in Factorio, and an orange ring marks each end. Rows built through their broad faces stop passing steam: turn each generator a quarter turn. The Boiler's steam port opens out of its back, so the Engine it feeds now stands across it.
+- Boilers placed side by side pass water along their front row, as Steam Engines pass steam: water that comes in at one end goes on out of the other, so one pipe feeds the whole row.
 
 ## 0.6.9
 

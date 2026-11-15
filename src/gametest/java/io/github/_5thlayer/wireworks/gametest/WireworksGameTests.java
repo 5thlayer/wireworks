@@ -85,6 +85,7 @@ public final class WireworksGameTests {
         AccumulatorTests.register(tests);
         EnergyFootprintTests.register(tests);
         BoilerTests.register(tests);
+        BoilerRowTests.register(tests);
         SteamEngineTests.register(tests);
         SteamTurbineTests.register(tests);
         ReactorTests.register(tests);
