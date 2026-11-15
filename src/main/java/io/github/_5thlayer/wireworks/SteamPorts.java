@@ -6,6 +6,8 @@ package io.github._5thlayer.wireworks;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
+import java.util.function.Supplier;
 
 import io.github._5thlayer.groundworks.Footprint;
 import io.github._5thlayer.groundworks.FootprintShape.Local;
@@ -41,18 +43,12 @@ abstract sealed class SteamPorts permits SteamPorts.Fixed, SteamPorts.Row {
         this.footprint = footprint;
     }
 
-    /** The Reactor's Ports, laid out by {@code layout}: water Ports fill {@code water}, steam Ports empty {@code steam}. */
-    static Fixed fixed(BlockEntity owner, Footprint footprint, PortLayout layout, SingleFluidTank water, SingleFluidTank steam) {
-        return new Fixed(owner, footprint, layout, water, steam, false);
-    }
-
     /**
-     * The Boiler's Ports, as {@link #fixed}, with its water Ports a row as a generator's are: water that
-     * comes in at one of them goes on out of the one opening the other way.
+     * The Boiler's or the Reactor's Ports, laid out by {@code layout}: water Ports fill {@code water},
+     * steam Ports empty {@code steam}.
      */
-    static Fixed fixedWithWaterRow(BlockEntity owner, Footprint footprint, PortLayout layout, SingleFluidTank water,
-                                   SingleFluidTank steam) {
-        return new Fixed(owner, footprint, layout, water, steam, true);
+    static Fixed fixed(BlockEntity owner, Footprint footprint, PortLayout layout, SingleFluidTank water, SingleFluidTank steam) {
+        return new Fixed(owner, footprint, layout, water, steam);
     }
 
     /** A Steam Engine's or Steam Turbine's row, whose ends fill and empty {@code tank}. */
@@ -89,13 +85,11 @@ abstract sealed class SteamPorts permits SteamPorts.Fixed, SteamPorts.Row {
     }
 
     /**
-     * The Ports a {@link PortLayout} places: each opens on one face of its block onto one tank. With a
-     * water row, the Boiler's, water that comes in at a water Port goes on out of the water Port opening
-     * the other way ({@link SteamRow}), as steam crosses a generator's row.
+     * The Ports a {@link PortLayout} places: each opens on one face of its block onto one tank. Where the
+     * layout's water Ports are a row, the Boiler's, water that comes in at one goes on out of the one
+     * opening the other way, as steam crosses a generator's row.
      */
     static final class Fixed extends SteamPorts {
-
-        private static final String WATER_PASS_ON = "WaterPassOn";
 
         private final PortLayout layout;
         private final SingleFluidTank water;
@@ -103,12 +97,15 @@ abstract sealed class SteamPorts permits SteamPorts.Fixed, SteamPorts.Row {
         private final ResourceHandler<FluidResource> waterFace;
         private final ResourceHandler<FluidResource> steamFace;
         private final List<Local> offsets;
-        private final @Nullable SteamRow<Direction> waterRow;
-        /** Each water Port's face, which remembers it as where the water came in; only with a water row. */
+        /** The way the water goes on, which only a water row's faces ever turn. */
+        private final RowWay waterWay = new RowWay("WaterPassOn");
+        /**
+         * Each water Port's face, which remembers it as where the water came in; empty unless the water
+         * Ports are a row.
+         */
         private final Map<PortLayout.Port, ResourceHandler<FluidResource>> enteredAt = new HashMap<>();
 
-        private Fixed(BlockEntity owner, Footprint footprint, PortLayout layout, SingleFluidTank water, SingleFluidTank steam,
-                      boolean waterPassesOn) {
+        private Fixed(BlockEntity owner, Footprint footprint, PortLayout layout, SingleFluidTank water, SingleFluidTank steam) {
             super(owner, footprint);
             this.layout = layout;
             this.water = water;
@@ -116,14 +113,8 @@ abstract sealed class SteamPorts permits SteamPorts.Fixed, SteamPorts.Row {
             waterFace = new FluidFace(water, true, true);
             steamFace = new FluidFace(steam, false, true);
             offsets = footprint.shape().offsets();
-            waterRow = waterPassesOn ? new SteamRow<>() : null;
-            if (waterRow != null) {
-                for (PortLayout.Port port : layout.ports()) {
-                    if (port.tank() == PortLayout.Tank.WATER) {
-                        enteredAt.put(port, new FluidFace(water, true, true,
-                                () -> waterRow.passOnAt(opening(port).getOpposite())));
-                    }
-                }
+            for (PortLayout.Port port : rowWaterPorts()) {
+                enteredAt.put(port, waterWay.entering(water, true, () -> opening(port)));
             }
         }
 
@@ -146,9 +137,9 @@ abstract sealed class SteamPorts permits SteamPorts.Fixed, SteamPorts.Row {
         /** Leaves alone the water Port the water goes out of, so a pipe there is not drawn back from. */
         @Override
         void pullIn() {
-            SteamRow<Direction>.Pull pull = waterRow == null ? null : waterRow.pull();
+            FluidRow<Direction>.Pull pull = waterWay.pull();
             eachPort(PortLayout.Tank.WATER, (pos, side, port) -> {
-                if (water.room() <= 0 || pull != null && !pull.drawsAt(side)) {
+                if (water.room() <= 0 || !pull.drawsAt(side)) {
                     return;
                 }
                 ResourceHandler<FluidResource> from = source(pos, side);
@@ -163,7 +154,7 @@ abstract sealed class SteamPorts permits SteamPorts.Fixed, SteamPorts.Row {
             if (steam.amount() > 0) {
                 eachPort(PortLayout.Tank.STEAM, (pos, side, port) -> moveOut(steam, pos, side));
             }
-            Direction way = waterRow == null ? null : waterRow.passOn();
+            Direction way = waterWay.passOn();
             if (way != null && water.amount() > 0) {
                 eachPort(PortLayout.Tank.WATER, (pos, side, port) -> {
                     if (side == way) {
@@ -173,32 +164,26 @@ abstract sealed class SteamPorts permits SteamPorts.Fixed, SteamPorts.Row {
             }
         }
 
-        /** Restores the way the water passes on, unless no water Port opens that way. */
+        /** Restores the way the water passes on, unless no Port of the water row opens that way. */
         void load(ValueInput input) {
-            if (waterRow == null) {
-                return;
-            }
-            Direction way = Direction.byName(input.getStringOr(WATER_PASS_ON, ""));
-            waterRow.passOnAt(way != null && opensWaterPort(way) ? way : null);
+            waterWay.load(input, way -> rowWaterPorts().stream().anyMatch(port -> opening(port) == way));
         }
 
         void save(ValueOutput output) {
-            Direction way = waterRow == null ? null : waterRow.passOn();
-            if (way != null) {
-                output.putString(WATER_PASS_ON, way.getName());
-            }
+            waterWay.save(output);
         }
 
-        private boolean opensWaterPort(Direction way) {
-            for (PortLayout.Port port : enteredAt.keySet()) {
-                if (opening(port) == way) {
-                    return true;
-                }
-            }
-            return false;
+        /** The water Ports, where they are a row; none where they only fill the tank. */
+        private List<PortLayout.Port> rowWaterPorts() {
+            return layout.waterPassesOn()
+                    ? layout.ports().stream().filter(port -> port.tank() == PortLayout.Tank.WATER).toList()
+                    : List.of();
         }
 
-        /** Where water drawn in at {@code port} goes: the face that remembers the way, with a water row, or the tank. */
+        /**
+         * Where water drawn in at {@code port} goes: the face that turns the way, in a water row, or the
+         * tank.
+         */
         private ResourceHandler<FluidResource> waterIn(PortLayout.Port port) {
             ResourceHandler<FluidResource> face = enteredAt.get(port);
             return face != null ? face : waterFace;
@@ -239,14 +224,12 @@ abstract sealed class SteamPorts permits SteamPorts.Fixed, SteamPorts.Row {
 
     /**
      * A generator's row, with a Port at each end on every block of the footprint. Steam that comes in at
-     * one end goes on out of the other ({@link SteamRow}); every other face only fills the tank.
+     * one end goes on out of the other ({@link RowWay}); every other face only fills the tank.
      */
     static final class Row extends SteamPorts {
 
-        private static final String PASS_ON = "PassOn";
-
         private final SingleFluidTank tank;
-        private final SteamRow<Direction> row = new SteamRow<>();
+        private final RowWay row = new RowWay("PassOn");
         private final ResourceHandler<FluidResource> fillOnlyFace;
         private final ResourceHandler<FluidResource> enteredAtRowSide;
         private final ResourceHandler<FluidResource> enteredAtRowBack;
@@ -255,8 +238,8 @@ abstract sealed class SteamPorts permits SteamPorts.Fixed, SteamPorts.Row {
             super(owner, footprint);
             this.tank = tank;
             fillOnlyFace = new FluidFace(tank, true, false);
-            enteredAtRowSide = new FluidFace(tank, true, false, () -> row.passOnAt(rowSide().getOpposite()));
-            enteredAtRowBack = new FluidFace(tank, true, false, () -> row.passOnAt(rowSide()));
+            enteredAtRowSide = row.entering(tank, false, this::rowSide);
+            enteredAtRowBack = row.entering(tank, false, () -> rowSide().getOpposite());
         }
 
         /**
@@ -276,7 +259,7 @@ abstract sealed class SteamPorts permits SteamPorts.Fixed, SteamPorts.Row {
         void pullIn() {
             Direction rowSide = rowSide();
             Direction[] ends = {rowSide, rowSide.getOpposite()};
-            SteamRow<Direction>.Pull pull = row.pull();
+            FluidRow<Direction>.Pull pull = row.pull();
             for (BlockPos block : positions()) {
                 for (Direction side : ends) {
                     if (tank.room() <= 0) {
@@ -317,19 +300,60 @@ abstract sealed class SteamPorts permits SteamPorts.Fixed, SteamPorts.Row {
 
         /** Restores the way on, unless it is off the row's axis, as one saved before the row ran through the narrow ends. */
         void load(ValueInput input) {
-            Direction way = Direction.byName(input.getStringOr(PASS_ON, ""));
-            row.passOnAt(way != null && way.getAxis() == rowSide().getAxis() ? way : null);
+            row.load(input, way -> way.getAxis() == rowSide().getAxis());
+        }
+
+        void save(ValueOutput output) {
+            row.save(output);
+        }
+
+        private Direction rowSide() {
+            return SteamFootprints.rowSide(facing());
+        }
+    }
+
+    /**
+     * The way a fluid crosses a row of Ports ({@link FluidRow}), saved with the block under {@code key}:
+     * the faces that turn it as the fluid comes in, the pull that leaves the exiting end alone, and the
+     * end the fluid goes on out of.
+     */
+    private static final class RowWay {
+
+        private final FluidRow<Direction> row = new FluidRow<>();
+        private final String key;
+
+        RowWay(String key) {
+            this.key = key;
+        }
+
+        /**
+         * A face onto {@code tank} at the Port opening onto {@code cameIn}: what it takes goes on out of
+         * the opposite end.
+         */
+        FluidFace entering(SingleFluidTank tank, boolean canExtract, Supplier<Direction> cameIn) {
+            return new FluidFace(tank, true, canExtract, () -> row.passOnAt(cameIn.get().getOpposite()));
+        }
+
+        FluidRow<Direction>.Pull pull() {
+            return row.pull();
+        }
+
+        /** The end the fluid goes on out of, or null while none has come in at an end. */
+        @Nullable Direction passOn() {
+            return row.passOn();
+        }
+
+        /** Restores the way on, unless {@code valid} refuses it, as one saved before the row changed. */
+        void load(ValueInput input, Predicate<Direction> valid) {
+            Direction way = Direction.byName(input.getStringOr(key, ""));
+            row.passOnAt(way != null && valid.test(way) ? way : null);
         }
 
         void save(ValueOutput output) {
             Direction way = row.passOn();
             if (way != null) {
-                output.putString(PASS_ON, way.getName());
+                output.putString(key, way.getName());
             }
-        }
-
-        private Direction rowSide() {
-            return SteamFootprints.rowSide(facing());
         }
     }
 }

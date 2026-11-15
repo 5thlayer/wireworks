@@ -65,7 +65,7 @@ public class BoilerBlockEntity extends BlockEntity implements Container, MenuPro
     private final SingleFluidTank steam =
             new SingleFluidTank(SteamFluids.STEAM_SOURCE.get(), BoilerSpec.STEAM_CAPACITY, this::setChanged);
     private final SteamPorts.Fixed ports =
-            SteamPorts.fixedWithWaterRow(this, WireworksRegistries.BOILER_FOOTPRINT, PortLayout.BOILER, water, steam);
+            SteamPorts.fixed(this, WireworksRegistries.BOILER_FOOTPRINT, PortLayout.BOILER, water, steam);
     private final ResourceHandler<ItemResource> itemFace = new BoilerItemHandler(this);
 
     /** What the last tick did, for the screen and Jade; worked out again every tick, so never saved. */

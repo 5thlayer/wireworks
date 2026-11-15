@@ -16,7 +16,7 @@ import org.jspecify.annotations.Nullable;
  *
  * @param <S> a side of the row
  */
-final class SteamRow<S> {
+final class FluidRow<S> {
 
     private @Nullable S passOn;
 

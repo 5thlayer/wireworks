@@ -10,8 +10,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-/** Steam crosses a generator's row in at one end and out of the other, from one supply a tick. */
-class SteamRowTest {
+/** A fluid crosses a row in at one end and out of the other, from one supply a tick. */
+class FluidRowTest {
 
     private enum End {
         FRONT,
@@ -19,9 +19,9 @@ class SteamRowTest {
     }
 
     @Test
-    void beforeAnySteamCameInAPullDrawsAtEitherEnd() {
-        SteamRow<End> row = new SteamRow<>();
-        SteamRow<End>.Pull pull = row.pull();
+    void beforeAnyFluidCameInAPullDrawsAtEitherEnd() {
+        FluidRow<End> row = new FluidRow<>();
+        FluidRow<End>.Pull pull = row.pull();
 
         assertNull(row.passOn());
         assertTrue(pull.drawsAt(End.FRONT));
@@ -29,10 +29,10 @@ class SteamRowTest {
     }
 
     @Test
-    void aPullLeavesAloneTheEndTheSteamGoesOutOf() {
-        SteamRow<End> row = new SteamRow<>();
+    void aPullLeavesAloneTheEndTheFluidGoesOutOf() {
+        FluidRow<End> row = new FluidRow<>();
         row.passOnAt(End.FRONT);
-        SteamRow<End>.Pull pull = row.pull();
+        FluidRow<End>.Pull pull = row.pull();
 
         assertTrue(pull.drawsAt(End.BACK));
         assertFalse(pull.drawsAt(End.FRONT));
@@ -40,8 +40,8 @@ class SteamRowTest {
 
     @Test
     void theFirstSupplyOfATickEndsItsPullAtBothEnds() {
-        SteamRow<End> row = new SteamRow<>();
-        SteamRow<End>.Pull pull = row.pull();
+        FluidRow<End> row = new FluidRow<>();
+        FluidRow<End>.Pull pull = row.pull();
 
         row.passOnAt(End.FRONT);
 
@@ -51,10 +51,10 @@ class SteamRowTest {
     }
 
     @Test
-    void steamComingInTheWayItAlreadyGoesKeepsThePullGoing() {
-        SteamRow<End> row = new SteamRow<>();
+    void fluidComingInTheWayItAlreadyGoesKeepsThePullGoing() {
+        FluidRow<End> row = new FluidRow<>();
         row.passOnAt(End.FRONT);
-        SteamRow<End>.Pull pull = row.pull();
+        FluidRow<End>.Pull pull = row.pull();
 
         row.passOnAt(End.FRONT);
 
@@ -62,8 +62,8 @@ class SteamRowTest {
     }
 
     @Test
-    void steamPushedInAtTheOtherEndTurnsTheWay() {
-        SteamRow<End> row = new SteamRow<>();
+    void fluidPushedInAtTheOtherEndTurnsTheWay() {
+        FluidRow<End> row = new FluidRow<>();
         row.passOnAt(End.FRONT);
 
         row.passOnAt(End.BACK);
@@ -74,7 +74,7 @@ class SteamRowTest {
 
     @Test
     void aLoadRestoresTheWay() {
-        SteamRow<End> row = new SteamRow<>();
+        FluidRow<End> row = new FluidRow<>();
 
         row.passOnAt(End.BACK);
 
