@@ -21,7 +21,8 @@ import net.neoforged.neoforge.transfer.transaction.Transaction;
  * {@code SteamTurbineSpecTest}'s; the row is the Steam Engine's, which {@code SteamEngineTests} holds
  * in full, so here it is held only that the Turbine has it.
  *
- * <p>Each Turbine faces north, so its row runs north to south and its three-block width east to west.
+ * <p>Each Turbine faces north, so its three-block width runs east to west and its row runs along it,
+ * through its narrow ends.
  */
 final class SteamTurbineTests {
 
@@ -30,8 +31,8 @@ final class SteamTurbineTests {
 
     private static final BlockPos ANCHOR = new BlockPos(5, 1, 3);
 
-    /** A row of three, end to end along z. */
-    private static final BlockPos[] ROW = {new BlockPos(5, 1, 2), new BlockPos(5, 1, 3), new BlockPos(5, 1, 4)};
+    /** A row of three, end to end along x: each is three wide, so the anchors stand three apart. */
+    private static final BlockPos[] ROW = {new BlockPos(3, 1, 3), new BlockPos(6, 1, 3), new BlockPos(9, 1, 3)};
 
     /** The first Turbine's top west part: a facing north footprint's local {@code -z} is west. */
     private static final BlockPos FIRST_TOP_PART = ROW[0].offset(-1, 1, 0);
@@ -57,10 +58,10 @@ final class SteamTurbineTests {
                 SteamTurbineTests::fedRow);
         tests.test("steam_turbine_spins_its_fan_while_it_runs_and_a_second_after", 100, SteamTurbineTests::spinsASecond);
         tests.test("steam_turbine_refuses_steam_and_gives_none_back", 20, SteamTurbineTests::refusesSteam);
-        tests.test("steam_turbine_pulls_superheated_steam_from_a_passive_handler_against_its_north_end", 60,
-                helper -> pullsFrom(helper, Direction.NORTH));
-        tests.test("steam_turbine_pulls_superheated_steam_from_a_passive_handler_against_its_south_end", 60,
-                helper -> pullsFrom(helper, Direction.SOUTH));
+        tests.test("steam_turbine_pulls_superheated_steam_from_a_passive_handler_against_its_west_end", 60,
+                helper -> pullsFrom(helper, Direction.WEST));
+        tests.test("steam_turbine_pulls_superheated_steam_from_a_passive_handler_against_its_east_end", 60,
+                helper -> pullsFrom(helper, Direction.EAST));
         tests.test("steam_turbine_row_fed_by_a_passive_handler_shares_the_steam", 100, SteamTurbineTests::pipeFedRow);
         tests.test("steam_engine_refuses_superheated_steam", 20, SteamTurbineTests::engineRefusesSuperheated);
     }
@@ -68,18 +69,18 @@ final class SteamTurbineTests {
     /** A pipe pushes nothing, so the Turbine pulls: a stand-in against the end opening onto {@code side} empties into it. */
     private static void pullsFrom(GameTestHelper helper, Direction side) {
         Network.footprint(helper, WireworksRegistries.STEAM_TURBINE_FOOTPRINT, ANCHOR, Direction.NORTH);
-        PassiveFluid.expectDrawn(helper, ANCHOR.relative(side), superheated(), 40, "the Turbine against its " + side + " end");
+        PassiveFluid.expectDrawn(helper, ANCHOR.relative(side, 2), superheated(), 40, "the Turbine against its " + side + " end");
     }
 
     private static void pipeFedRow(GameTestHelper helper) {
         for (BlockPos anchor : ROW) {
             Network.footprint(helper, WireworksRegistries.STEAM_TURBINE_FOOTPRINT, anchor, Direction.NORTH);
         }
-        PassiveFluid.stand(helper, ROW[0].north(), superheated(), PassiveFluid.PIPE_CAPACITY, PassiveFluid.PIPE_CAPACITY);
+        PassiveFluid.stand(helper, ROW[0].west(2), superheated(), PassiveFluid.PIPE_CAPACITY, PassiveFluid.PIPE_CAPACITY);
         helper.runAfterDelay(40, () -> {
             for (BlockPos anchor : ROW) {
                 if (helper.getBlockEntity(anchor, SteamTurbineBlockEntity.class).energy().getAmountAsLong() <= 0L) {
-                    helper.fail("a Turbine of the row made nothing from steam pulled in at its north end", anchor);
+                    helper.fail("a Turbine of the row made nothing from steam pulled in at its west end", anchor);
                 }
             }
             helper.succeed();
@@ -157,14 +158,14 @@ final class SteamTurbineTests {
     }
 
     /**
-     * Superheated Steam enters the north end of a row of three, at a part block rather than the anchor,
-     * and passes south, so each Turbine makes its own rate.
+     * Superheated Steam enters the west end of a row of three, at a part block rather than the anchor,
+     * and passes east, so each Turbine makes its own rate.
      */
     private static void fedRow(GameTestHelper helper) {
         for (BlockPos anchor : ROW) {
             Network.footprint(helper, WireworksRegistries.STEAM_TURBINE_FOOTPRINT, anchor, Direction.NORTH);
         }
-        long[] drawn = drawEachTick(helper, ROW, () -> topUpAt(helper, FIRST_TOP_PART, Direction.NORTH));
+        long[] drawn = drawEachTick(helper, ROW, () -> topUpAt(helper, FIRST_TOP_PART, Direction.WEST));
         helper.startSequence()
                 .thenIdle(SETTLE + MEASURED + 1)
                 .thenExecute(() -> expectEachMadeItsRate(helper, ROW, drawn))

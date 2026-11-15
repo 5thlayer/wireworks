@@ -107,7 +107,7 @@ final class BoilerTests {
                     "steam's bucket is " + SteamFluids.STEAM_SOURCE.get().getBucket());
             helper.succeed();
         });
-        tests.test("boiler_feeds_a_steam_engine_against_its_steam_port", 200, BoilerTests::feedsAnEngine);
+        tests.test("boiler_feeds_a_row_of_two_steam_engines_against_its_steam_port", 200, BoilerTests::feedsARow);
     }
 
     private static BlockPos place(GameTestHelper helper) {
@@ -742,19 +742,27 @@ final class BoilerTests {
         helper.succeed();
     }
 
-    /** The Boiler hands its steam to the Engine standing against its steam port, with no pipe between. */
-    private static void feedsAnEngine(GameTestHelper helper) {
+    /**
+     * The Boiler hands its steam to the Engine whose row end stands against its steam port, with no pipe
+     * between, and that Engine passes it on to the next. The port opens south, so the Engines face east,
+     * which runs their rows north to south through their narrow ends, each two long.
+     */
+    private static void feedsARow(GameTestHelper helper) {
         place(helper);
-        BlockPos engine = ANCHOR.offset(0, 0, 2);
-        Network.footprint(helper, WireworksRegistries.STEAM_ENGINE_FOOTPRINT, engine, FACING);
+        BlockPos[] engines = {ANCHOR.offset(0, 0, 3), ANCHOR.offset(0, 0, 5)};
+        for (BlockPos engine : engines) {
+            Network.footprint(helper, WireworksRegistries.STEAM_ENGINE_FOOTPRINT, engine, Direction.EAST);
+        }
         helper.startSequence()
                 .thenExecute(() -> {
                     boiler(helper).setItem(BoilerSlots.FUEL, new ItemStack(Items.COAL, 4));
                     insert(fluidAt(helper, part(helper, WEST_END), null), water(), WATER_CAPACITY);
                 })
                 .thenWaitUntil(() -> {
-                    if (helper.getBlockEntity(engine, SteamEngineBlockEntity.class).energy().getAmountAsLong() < 450L) {
-                        helper.fail("the engine has not made its 450 FE yet", engine);
+                    for (BlockPos engine : engines) {
+                        if (helper.getBlockEntity(engine, SteamEngineBlockEntity.class).energy().getAmountAsLong() < 450L) {
+                            helper.fail("an engine of the row has not made its 450 FE yet", engine);
+                        }
                     }
                 })
                 .thenSucceed();

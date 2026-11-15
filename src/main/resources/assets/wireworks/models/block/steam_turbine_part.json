@@ -1,5 +1,5 @@
 {
-  "parent": "minecraft:block/cube",
+  "parent": "wireworks:block/steam_turbine_block",
   "textures": {
     "north": "wireworks:block/steam_turbine/coil_side",
     "south": "wireworks:block/steam_turbine/coil_side",

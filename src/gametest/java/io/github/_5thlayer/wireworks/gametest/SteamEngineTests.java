@@ -75,10 +75,10 @@ final class SteamEngineTests {
                 SteamEngineTests::fedRowFromTheOtherEnd);
         tests.test("steam_engine_row_on_starved_steam_splits_it", 100, SteamEngineTests::starvedRow);
         tests.test("steam_engine_passes_on_nothing_it_took_from_no_end", 60, SteamEngineTests::passesNothingFromNoEnd);
-        tests.test("steam_engine_pulls_steam_from_a_passive_handler_against_its_north_end", 60,
-                helper -> pullsFrom(helper, Direction.NORTH));
-        tests.test("steam_engine_pulls_steam_from_a_passive_handler_against_its_south_end", 60,
-                helper -> pullsFrom(helper, Direction.SOUTH));
+        tests.test("steam_engine_pulls_steam_from_a_passive_handler_against_its_west_end", 60,
+                helper -> pullsFrom(helper, Direction.WEST));
+        tests.test("steam_engine_pulls_steam_from_a_passive_handler_against_its_east_end", 60,
+                helper -> pullsFrom(helper, Direction.EAST));
         tests.test("steam_engine_row_fed_by_a_passive_handler_shares_the_steam", 100, SteamEngineTests::pipeFedRow);
         tests.test("steam_engine_pulls_nothing_back_from_the_end_it_passes_steam_to", 100,
                 SteamEngineTests::pullsNothingBack);
@@ -86,8 +86,11 @@ final class SteamEngineTests {
                 SteamEngineTests::remembersTheWayAcrossAReload);
     }
 
-    /** The row runs south from {@code ROW_A}: a facing north engine's local x is south, so ports touch at z. */
-    private static final BlockPos[] ROW = {new BlockPos(5, 1, 2), new BlockPos(5, 1, 3), new BlockPos(5, 1, 4)};
+    /**
+     * The row runs east, end to end along x: a facing north engine is two wide from its anchor west, and
+     * its row runs through those narrow ends, so the anchors stand two apart.
+     */
+    private static final BlockPos[] ROW = {new BlockPos(4, 1, 3), new BlockPos(6, 1, 3), new BlockPos(8, 1, 3)};
 
     /** Supply to the row each tick of a starved row: over one engine's 1.5 mB, under the 4.5 the three burn. */
     private static final int STARVED_SUPPLY = 2;
@@ -98,17 +101,17 @@ final class SteamEngineTests {
     /** A pipe pushes nothing, so the engine pulls: a stand-in against the end opening onto {@code side} empties into it. */
     private static void pullsFrom(GameTestHelper helper, Direction side) {
         place(helper);
-        PassiveFluid.expectDrawn(helper, ANCHOR.relative(side), steam(), 40, "the Engine against its " + side + " end");
+        PassiveFluid.expectDrawn(helper, against(ANCHOR, side), steam(), 40, "the Engine against its " + side + " end");
     }
 
-    /** Steam pulled in at the north end of a row goes on to every engine behind, as pushed steam does. */
+    /** Steam pulled in at the west end of a row goes on to every engine behind, as pushed steam does. */
     private static void pipeFedRow(GameTestHelper helper) {
         placeRow(helper);
-        PassiveFluid.stand(helper, ROW[0].north(), steam(), PassiveFluid.PIPE_CAPACITY, PassiveFluid.PIPE_CAPACITY);
+        PassiveFluid.stand(helper, against(ROW[0], Direction.WEST), steam(), PassiveFluid.PIPE_CAPACITY, PassiveFluid.PIPE_CAPACITY);
         helper.runAfterDelay(40, () -> {
             for (BlockPos anchor : ROW) {
                 if (engineAt(helper, anchor).energy().getAmountAsLong() <= 0L) {
-                    helper.fail("an Engine of the row made nothing from steam pulled in at its north end", anchor);
+                    helper.fail("an Engine of the row made nothing from steam pulled in at its west end", anchor);
                 }
             }
             helper.succeed();
@@ -116,13 +119,13 @@ final class SteamEngineTests {
     }
 
     /**
-     * A pipe at each end: steam pulled in at the north goes out of the south, and the engine does not
+     * A pipe at each end: steam pulled in at the west goes out of the east, and the engine does not
      * draw it back, so the far pipe only fills.
      */
     private static void pullsNothingBack(GameTestHelper helper) {
         place(helper);
-        BlockPos in = ANCHOR.north();
-        BlockPos out = ANCHOR.south();
+        BlockPos in = against(ANCHOR, Direction.WEST);
+        BlockPos out = against(ANCHOR, Direction.EAST);
         PassiveFluid.stand(helper, in, steam(), BIG_PIPE, BIG_PIPE);
         PassiveFluid.stand(helper, out, steam(), 0, BIG_PIPE);
         int[] earlier = {0};
@@ -139,6 +142,11 @@ final class SteamEngineTests {
     private static BlockPos place(GameTestHelper helper) {
         Network.footprint(helper, WireworksRegistries.STEAM_ENGINE_FOOTPRINT, ANCHOR, Direction.NORTH);
         return helper.absolutePos(ANCHOR);
+    }
+
+    /** The block against the row end {@code end} of the facing north engine at {@code anchor}: west of its part, or east of the anchor. */
+    private static BlockPos against(BlockPos anchor, Direction end) {
+        return end == Direction.WEST ? anchor.west(2) : anchor.east();
     }
 
     private static SteamEngineBlockEntity engineAt(GameTestHelper helper, BlockPos anchor) {
@@ -363,7 +371,7 @@ final class SteamEngineTests {
             helper.fail("the steam tank holds " + tank.getCapacityAsInt(0, steam()) + " mB, not 200", ANCHOR);
         }
         for (BlockPos pos : WireworksRegistries.STEAM_ENGINE_FOOTPRINT.positions(anchor, Direction.NORTH)) {
-            for (Direction side : new Direction[] {null, Direction.UP, Direction.EAST}) {
+            for (Direction side : new Direction[] {null, Direction.UP, Direction.NORTH}) {
                 ResourceHandler<FluidResource> there = helper.getLevel().getCapability(Capabilities.Fluid.BLOCK, pos, side);
                 if (there != tank) {
                     helper.fail("the block at " + pos + " answers " + there + " on side " + side
@@ -372,7 +380,7 @@ final class SteamEngineTests {
             }
         }
         for (BlockPos pos : WireworksRegistries.STEAM_ENGINE_FOOTPRINT.positions(anchor, Direction.NORTH)) {
-            for (Direction end : new Direction[] {Direction.NORTH, Direction.SOUTH}) {
+            for (Direction end : new Direction[] {Direction.WEST, Direction.EAST}) {
                 ResourceHandler<FluidResource> there = helper.getLevel().getCapability(Capabilities.Fluid.BLOCK, pos, end);
                 if (there == null || there.getCapacityAsInt(0, steam()) != 200) {
                     helper.fail("the block at " + pos + " answers " + there + " at the row end " + end
@@ -381,7 +389,7 @@ final class SteamEngineTests {
                 }
             }
         }
-        insertAt(helper, ANCHOR, Direction.NORTH, 50);
+        insertAt(helper, ANCHOR, Direction.WEST, 50);
         if (tank.getAmountAsInt(0) != 50) {
             helper.fail("steam put in at the row end is not in the anchor's tank: " + tank.getAmountAsInt(0), ANCHOR);
         }
@@ -474,10 +482,10 @@ final class SteamEngineTests {
                 .thenSucceed();
     }
 
-    /** Steam enters the north end of a row of three and passes south, so each engine makes its own 450 FE/t. */
+    /** Steam enters the west end of a row of three and passes east, so each engine makes its own 450 FE/t. */
     private static void fedRow(GameTestHelper helper) {
         placeRow(helper);
-        long[] drawn = drawEachTick(helper, () -> topUpAt(helper, ROW[0], Direction.NORTH));
+        long[] drawn = drawEachTick(helper, () -> topUpAt(helper, ROW[0], Direction.WEST));
         helper.startSequence()
                 .thenIdle(SETTLE + MEASURED + 1)
                 .thenExecute(() -> expectEachMadeItsRate(helper, drawn))
@@ -487,7 +495,7 @@ final class SteamEngineTests {
     /** Which end the steam comes in at decides which way it passes. */
     private static void fedRowFromTheOtherEnd(GameTestHelper helper) {
         placeRow(helper);
-        long[] drawn = drawEachTick(helper, () -> topUpAt(helper, ROW[2], Direction.SOUTH));
+        long[] drawn = drawEachTick(helper, () -> topUpAt(helper, ROW[2], Direction.EAST));
         helper.startSequence()
                 .thenIdle(SETTLE + MEASURED + 1)
                 .thenExecute(() -> expectEachMadeItsRate(helper, drawn))
@@ -501,7 +509,7 @@ final class SteamEngineTests {
      */
     private static void starvedRow(GameTestHelper helper) {
         placeRow(helper);
-        long[] drawn = drawEachTick(helper, () -> insertAt(helper, ROW[0], Direction.NORTH, STARVED_SUPPLY));
+        long[] drawn = drawEachTick(helper, () -> insertAt(helper, ROW[0], Direction.WEST, STARVED_SUPPLY));
         helper.startSequence()
                 .thenIdle(SETTLE + MEASURED + 1)
                 .thenExecute(() -> {
@@ -532,7 +540,7 @@ final class SteamEngineTests {
         placeRow(helper);
         helper.onEachTick(() -> {
             topUpAt(helper, ROW[1], null);
-            topUpAt(helper, ROW[1], Direction.EAST);
+            topUpAt(helper, ROW[1], Direction.NORTH);
         });
         helper.startSequence()
                 .thenIdle(SETTLE)
@@ -549,17 +557,17 @@ final class SteamEngineTests {
 
     private static void remembersTheWayAcrossAReload(GameTestHelper helper) {
         placeRow(helper);
-        insertAt(helper, ROW[0], Direction.NORTH, 10);
+        insertAt(helper, ROW[0], Direction.WEST, 10);
         SteamEngineBlockEntity engine = engineAt(helper, ROW[0]);
         CompoundTag saved = engine.saveWithFullMetadata(helper.getLevel().registryAccess());
-        if (!"south".equals(saved.getStringOr("PassOn", ""))) {
-            helper.fail("steam that came in at the north end is saved as passing " + saved.getStringOr("PassOn", "nowhere"), ROW[0]);
+        if (!"east".equals(saved.getStringOr("PassOn", ""))) {
+            helper.fail("steam that came in at the west end is saved as passing " + saved.getStringOr("PassOn", "nowhere"), ROW[0]);
             return;
         }
         BlockEntity loaded = BlockEntity.loadStatic(engine.getBlockPos(), engine.getBlockState(), saved,
                 helper.getLevel().registryAccess());
         if (!(loaded instanceof SteamEngineBlockEntity reloaded)
-                || !"south".equals(reloaded.saveWithFullMetadata(helper.getLevel().registryAccess())
+                || !"east".equals(reloaded.saveWithFullMetadata(helper.getLevel().registryAccess())
                         .getStringOr("PassOn", ""))) {
             helper.fail("the engine did not keep the way its steam passes across a reload", ROW[0]);
             return;

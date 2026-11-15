@@ -210,14 +210,21 @@ abstract sealed class SteamPorts permits SteamPorts.Fixed, SteamPorts.Row {
             }
         }
 
-        /** Offers what the tank holds to whatever stands against the row end the steam did not come in at. */
+        /**
+         * Offers what the tank holds to whatever stands against the row end the steam did not come in at,
+         * from each block on that end; a block whose neighbour that way is the generator's own passes nothing.
+         */
         @Override
         void passOn() {
             Direction way = row.passOn();
             if (way == null || tank.amount() <= 0) {
                 return;
             }
-            for (BlockPos block : positions()) {
+            List<BlockPos> own = positions();
+            for (BlockPos block : own) {
+                if (own.contains(block.relative(way))) {
+                    continue;
+                }
                 ResourceHandler<FluidResource> next = neighbour(block, way);
                 if (next != null) {
                     ResourceHandlerUtil.move(tank, next, resource -> true, tank.amount(), null);
@@ -225,8 +232,10 @@ abstract sealed class SteamPorts permits SteamPorts.Fixed, SteamPorts.Row {
             }
         }
 
+        /** Restores the way on, unless it is off the row's axis, as one saved before the row ran through the narrow ends. */
         void load(ValueInput input) {
-            row.passOnAt(Direction.byName(input.getStringOr(PASS_ON, "")));
+            Direction way = Direction.byName(input.getStringOr(PASS_ON, ""));
+            row.passOnAt(way != null && way.getAxis() == rowSide().getAxis() ? way : null);
         }
 
         void save(ValueOutput output) {

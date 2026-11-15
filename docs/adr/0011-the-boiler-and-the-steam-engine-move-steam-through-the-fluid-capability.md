@@ -21,9 +21,9 @@ segments gave for free are rebuilt by hand:
 - The Boiler offers its steam to whatever stands against its steam port each tick, so a Boiler beside
   an Engine needs no pipe.
 - The Boiler's water faces draw from and fill one tank, so water passes through the front row.
-- The Engine's steam passes through. Its row runs along its local x, and a face at either end
-  remembers which end it took steam in at (saved with the block). Each tick, after burning, the
-  Engine offers what its tank holds to whatever stands against the other end, an Engine or a pipe.
+- The Engine's steam passes through. Its row runs along its local x (amended below: through its
+  narrow ends), and a face at either end remembers which end it took steam in at (saved with the
+  block). Each tick, after burning, the Engine offers what its tank holds to whatever stands against the other end, an Engine or a pipe.
   Engines in a row share the steam in the order it reaches them, each burning its rate before it
   passes the rest on, so a starved row feeds its first Engine fully. Steam put in at a side, from
   above, or with no side named only fills that Engine and is never passed on, so no pair of Engines
@@ -80,3 +80,13 @@ it passes on to alone, so a pipe there is not drawn back from, and it leaves ano
 alone, since a Boiler's or a Reactor's pushes its own steam and another Engine's gives none. Nothing
 trades back and forth. The rule lives on the Port's face, not on a list of machines: whatever answers
 with one of Wireworks' Port faces is never drawn from.
+
+## Amended, on the row through the narrow ends
+
+The Steam Engine's and the Steam Turbine's row runs along their width, local z, so steam comes in and
+goes out at their narrow ends, as Factorio's engine takes its pipes at its short ends. It ran along local
+x, through their broad faces, which a player lining them up end to end did not expect. Each end shows
+the orange output ring the Boiler's steam port shows. Since the Boiler's steam port opens out of its
+back, the Engine it feeds now stands turned across it. A way on saved off the new axis is dropped on load, and the
+generator waits for steam to come in at an end again. A block of the footprint whose neighbour at the
+exiting end is the generator's own passes nothing to it.

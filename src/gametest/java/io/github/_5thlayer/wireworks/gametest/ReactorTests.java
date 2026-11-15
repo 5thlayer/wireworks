@@ -200,15 +200,16 @@ final class ReactorTests {
     }
 
     /**
-     * Seven Turbines in a row along x, the first standing against the steam port, so the Reactor hands
-     * them its steam with no pipe. Each tick the test tops up the water and empties every Turbine's buffer.
+     * Seven Turbines end to end along x, facing north so their rows run through their narrow ends, the
+     * first's west end against the steam port, so the Reactor hands them its steam with no pipe. Each
+     * tick the test tops up the water and empties every Turbine's buffer.
      */
     private static void fillsSevenTurbines(GameTestHelper helper) {
         place(helper);
         BlockPos[] turbines = new BlockPos[TURBINES];
         for (int i = 0; i < TURBINES; i++) {
-            turbines[i] = STEAM_PORT.relative(STEAM_SIDE, 1 + i).below();
-            Network.footprint(helper, WireworksRegistries.STEAM_TURBINE_FOOTPRINT, turbines[i], Direction.WEST);
+            turbines[i] = STEAM_PORT.relative(STEAM_SIDE, 2 + 3 * i).below();
+            Network.footprint(helper, WireworksRegistries.STEAM_TURBINE_FOOTPRINT, turbines[i], Direction.NORTH);
         }
         reactor(helper).setItem(ReactorSlots.FUEL, cells(1));
         long[] drawn = new long[TURBINES];

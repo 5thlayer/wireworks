@@ -30,7 +30,7 @@ final class BioresinTests {
     private static final BlockPos FIRST_STAND = new BlockPos(2, 1, 3);
     private static final int STAND_SPACING = 2;
     /** The platform's length east to west, which the stands must fit in. */
-    private static final int PLATFORM_LENGTH = 23;
+    private static final int PLATFORM_LENGTH = 25;
 
     private BioresinTests() {
     }
