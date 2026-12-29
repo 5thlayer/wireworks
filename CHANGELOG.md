@@ -4,6 +4,10 @@ Each version has two sections: Players, what a player or pack developer sees, an
 
 ## Unreleased
 
+### Players
+
+- Wireworks requires Groundworks 0.8.0 or later, below 0.9. With it, a Stretch of whatever stretches, such as ladders and chains, starts with a key of its own, `N` by default, instead of a sneak-click (5thlayer/groundworks#89). Poles and machines place as before.
+
 ## 0.7.0
 
 ### Players
